@@ -47,8 +47,8 @@ export default function ColasTab() {
               <thead className="text-xs uppercase tracking-wider text-[#563B2D]/50">
                 <tr>
                   <th className="pb-2">Cola</th>
-                  <th className="pb-2 text-right">Visibles</th>
-                  <th className="pb-2 text-right">En vuelo</th>
+                  <th className="pb-2 pr-6 text-right">Visibles</th>
+                  <th className="pb-2 pr-8 text-right">En vuelo</th>
                   <th className="pb-2">Config</th>
                   <th className="pb-2">Consumo</th>
                   <th className="pb-2"></th>
@@ -67,10 +67,10 @@ export default function ColasTab() {
                       </div>
                       {c.descripcion && <p className="text-xs text-[#563B2D]/60 mt-1 max-w-xs">{c.descripcion}</p>}
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="py-2 pr-6 text-right">
                       <Insignia color={c.esDlq ? (c.visibles > 0 ? "rojo" : "verde") : c.visibles > 100 ? "ambar" : "neutro"}>{c.visibles}</Insignia>
                     </td>
-                    <td className="py-2 text-right">{c.enVuelo}</td>
+                    <td className="py-2 pr-8 text-right">{c.enVuelo}</td>
                     <td className="py-2 text-xs text-[#563B2D]/70">
                       visibility {c.visibilityTimeout}s · retención {c.retencionHoras}h
                       {c.dlq && <><br />redrive → {c.dlq} tras {c.maxRecepciones} intentos</>}
