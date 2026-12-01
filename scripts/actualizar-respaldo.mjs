@@ -16,7 +16,7 @@ function apiUrl() {
     const m = env.match(/^NEXT_PUBLIC_API_URL=(.+)$/m);
     if (m) return m[1].trim();
   } catch {}
-  return "https://d8ae57sdjk.execute-api.us-east-1.amazonaws.com";
+  throw new Error("Define API_URL o NEXT_PUBLIC_API_URL (en .env.local) con la URL de API Gateway");
 }
 
 const API = apiUrl();

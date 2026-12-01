@@ -3,7 +3,7 @@
 Interfaz web de **Come Tranqui** (DSY1107 — Desarrollo Cloud Native I, Duoc UC): ofertas de productos aptos, mapa de
 locales seguros, dashboard en tiempo real y panel de ingeniería para personas con restricciones alimentarias.
 
-- Producción: https://cometranqui.vercel.app (y EC2 + Nginx en `https://18.204.236.209`)
+- Producción: https://cometranqui.vercel.app (y EC2 + Nginx con IP elástica; la crea `infra/00-base.sh --con-frontend` del backend)
 - Backend: [cometranqui_back](https://github.com/benjaminAndaur/cometranqui_back)
 
 ## Funcionalidades

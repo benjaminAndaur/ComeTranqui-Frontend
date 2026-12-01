@@ -3,10 +3,10 @@
 # (el EC2 tiene swap de 1.5 GB) y reinicia el servicio systemd cometranqui-frontend detrás de Nginx.
 # Conserva .env.local y node_modules del servidor. Deja un respaldo de .next para volver atrás.
 #
-# Uso: FRONTEND_HOST=18.204.236.209 SSH_KEY=../.ssh/cometranqui-key.pem bash scripts/deploy-ec2.sh
+# Uso: FRONTEND_HOST=<IP elástica del frontend> SSH_KEY=../.ssh/cometranqui-key.pem bash scripts/deploy-ec2.sh
 set -euo pipefail
 
-HOST="${FRONTEND_HOST:-18.204.236.209}"
+HOST="${FRONTEND_HOST:?Define FRONTEND_HOST con la IP elástica del frontend (la imprime infra/00-base.sh del backend)}"
 KEY="${SSH_KEY:-$(dirname "$0")/../../.ssh/cometranqui-key.pem}"
 SSH_OPTS=(-i "$KEY" -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR)
 REMOTO=/home/ec2-user/cometranqui-frontend
