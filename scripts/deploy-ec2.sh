@@ -21,7 +21,9 @@ node "$(dirname "$0")/actualizar-respaldo.mjs" || echo "    API no disponible: s
 RESPALDO="$(dirname "$0")/../public/datos/respaldo.json"
 
 echo "==> Empaquetando $(git rev-parse --short HEAD)"
-git archive --format=tar.gz -o "$PAQUETE" HEAD
+# En Git Bash de Windows, git (nativo) no entiende rutas /tmp/...: se convierte con cygpath cuando existe
+DESTINO_GIT="$PAQUETE"; command -v cygpath >/dev/null 2>&1 && DESTINO_GIT="$(cygpath -m "$PAQUETE")"
+git archive --format=tar.gz -o "$DESTINO_GIT" HEAD
 
 echo "==> Subiendo a $HOST"
 scp "${SSH_OPTS[@]}" "$PAQUETE" "ec2-user@$HOST:/tmp/frontend.tar.gz"
