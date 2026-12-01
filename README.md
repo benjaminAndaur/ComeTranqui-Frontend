@@ -1,7 +1,7 @@
 # Come Tranqui — Frontend
 
 Interfaz web de **Come Tranqui** (DSY1107 — Desarrollo Cloud Native I, Duoc UC): ofertas de productos aptos, mapa de
-locales seguros y administración de la mensajería para personas con restricciones alimentarias.
+locales seguros, dashboard en tiempo real y panel de ingeniería para personas con restricciones alimentarias.
 
 - Producción: https://cometranqui.vercel.app (y EC2 + Nginx en `https://18.204.236.209`)
 - Backend: [cometranqui_back](https://github.com/benjaminAndaur/cometranqui_back)
@@ -13,10 +13,13 @@ locales seguros y administración de la mensajería para personas con restriccio
 | Inicio, ofertas y mapa | `src/app/page.tsx`, `src/app/components/OfertasSection.tsx`, `MapaSection.tsx` | Ofertas con filtros, mapa Leaflet de locales por nivel de seguridad |
 | Login con Google | `src/lib/auth.ts`, `src/lib/sesion.ts`, `src/app/callback/page.tsx` | Cognito Hosted UI (código de autorización); token en `sessionStorage` |
 | Notificaciones | `src/app/components/Notificaciones.tsx`, `src/lib/notificaciones.ts` | Campana con bajas de precio y suscripción por restricción |
-| **Administración de mensajería** | `src/app/admin/**`, `src/lib/admin.ts` | Solo grupo `admin`: destinos, reglas, consumidores (lag), fallidos, mensajes de prueba y catálogo |
+| **Versiones por rol** | `src/lib/versiones.ts`, `src/app/page.tsx` | Sin grupo / `user1` → v1 (login); `user2` → v2 (+ ofertas, mapa, notificaciones); `admin` → v3 (+ paneles) |
+| **Dashboard en tiempo real** | `src/app/admin/**`, `src/lib/dashboard.ts` | Solo `admin`: KPIs, eventos/min, rankings, feed, alertas y salud del pipeline Kinesis/SQS (consulta cada 3 s) |
+| **Panel de ingeniería** | `src/app/ingenieria/**`, `src/lib/ingenieria.ts` | Solo `admin`: colas SQS y DLQ (reprocesar, redrive), streams Kinesis (shards, retención), reglas, pruebas |
+| Registro de actividad | `src/lib/actividad.ts` | Page views, búsquedas, filtros, clics y login en lotes cada 3 s → `POST /public/actividad` → Kinesis |
 
 Las solicitudes protegidas usan `apiFetch` (`src/lib/api.ts`), que adjunta el token de Cognito. La API de
-administración responde errores Problem Details; `src/lib/admin.ts` los convierte en mensajes por campo.
+administración responde errores Problem Details; `src/lib/ingenieria.ts` los convierte en mensajes por campo.
 
 **Modo respaldo:** si el backend (AWS Learner Lab) está apagado, la web muestra los últimos datos publicados
 (`public/datos/respaldo.json`, generado por `npm run respaldo` al desplegar; no se versiona).
