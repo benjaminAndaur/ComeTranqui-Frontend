@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { admin, ErrorApi, type Fallido } from "@/lib/admin";
+import { admin, ErrorApi, type Fallido } from "@/lib/ingenieria";
 import { Aviso, AvisoError, Boton, Insignia, Tarjeta, aError, fecha, useRecurso } from "./ui";
 
 const colorEstado = { PENDIENTE: "ambar", REPROCESADO: "verde", DESCARTADO: "neutro" } as const;

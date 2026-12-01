@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ErrorApi } from "@/lib/admin";
+import { ErrorApi } from "@/lib/ingenieria";
 
 // Componentes y hook compartidos por las pestañas de administración (misma paleta del resto del sitio).
 

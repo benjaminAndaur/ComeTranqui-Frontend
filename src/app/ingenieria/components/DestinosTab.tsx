@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { admin, ErrorApi, type Destino } from "@/lib/admin";
+import { admin, ErrorApi, type Destino } from "@/lib/ingenieria";
 import { Aviso, AvisoError, Boton, Campo, Insignia, Tarjeta, aError, claseInput, useRecurso } from "./ui";
 
 /** Mismo formato que valida el backend (Solicitudes.FORMATO_TOPIC). */

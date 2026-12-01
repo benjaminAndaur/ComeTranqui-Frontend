@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { admin, ErrorApi, type Regla, type SolicitudRegla } from "@/lib/admin";
+import { admin, ErrorApi, type Regla, type SolicitudRegla } from "@/lib/ingenieria";
 import { Aviso, AvisoError, Boton, Campo, Insignia, Tarjeta, aError, claseInput, useRecurso } from "./ui";
 
 const RESTRICCIONES = [

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { admin } from "@/lib/admin";
+import { admin } from "@/lib/ingenieria";
 import { esAdmin, loginUrl } from "@/lib/auth";
 import { useSesion } from "@/lib/sesion";
 import CatalogoTab from "./components/CatalogoTab";
@@ -57,7 +57,7 @@ function Panel() {
   );
 }
 
-export default function AdminPage() {
+export default function IngenieriaPage() {
   const { loggedIn, profile } = useSesion();
 
   return (
@@ -71,7 +71,7 @@ export default function AdminPage() {
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-6 py-10">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-[#563B2D]">Administración de mensajería</h1>
+        <h1 className="text-3xl md:text-4xl font-extrabold text-[#563B2D]">Panel de ingeniería</h1>
         <p className="text-[#563B2D]/60 mt-2 mb-8 max-w-3xl">
           Destinos (topics de Kafka), reglas de distribución, consumidores y mensajes fallidos. Cada acción se valida en
           el servidor y responde con el motivo si no se puede aplicar.

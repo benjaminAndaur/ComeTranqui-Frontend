@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { admin, ErrorApi, type Llegada, type ResultadoPrueba } from "@/lib/admin";
+import { admin, ErrorApi, type Llegada, type ResultadoPrueba } from "@/lib/ingenieria";
 import { AvisoError, Boton, Campo, Insignia, Tarjeta, aError, claseInput, fecha } from "./ui";
 
 const RESTRICCIONES = ["Sin Gluten", "Sin Lactosa", "APLV", "Vegano"];

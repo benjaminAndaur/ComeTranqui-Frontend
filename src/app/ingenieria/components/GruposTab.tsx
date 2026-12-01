@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { admin } from "@/lib/admin";
+import { admin } from "@/lib/ingenieria";
 import { AvisoError, Boton, Insignia, Tarjeta, useRecurso } from "./ui";
 
 export default function GruposTab() {

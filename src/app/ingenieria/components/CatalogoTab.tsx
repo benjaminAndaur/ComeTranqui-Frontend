@@ -1,6 +1,6 @@
 "use client";
 
-import { type Catalogo } from "@/lib/admin";
+import { type Catalogo } from "@/lib/ingenieria";
 import { Insignia, Tarjeta } from "./ui";
 
 /** "PT168H" -> "7 días", "PT1S" -> "1 s" (duraciones ISO-8601 del catálogo). */
