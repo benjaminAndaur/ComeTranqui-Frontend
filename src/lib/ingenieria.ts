@@ -1,8 +1,7 @@
-// Cliente de la API de administración de mensajería (/api/admin/mensajeria, rol admin de Cognito).
-// Usa apiFetch (adjunta el token) y traduce las respuestas Problem Details (RFC 9457) a ErrorApi.
+// Cliente de la API del panel de ingeniería (/api/admin/mensajeria, rol admin de Cognito): colas SQS, DLQ,
+// streams de Kinesis, reglas de distribución y pruebas. Usa apiFetch (adjunta el token) y traduce las respuestas
+// Problem Details (RFC 9457) a ErrorApi.
 import { apiFetch } from "./api";
-
-const BASE = "/admin/mensajeria";
 
 export type ErrorCampo = { campo: string; mensaje: string };
 
@@ -22,17 +21,21 @@ export class ErrorApi extends Error {
   }
 }
 
-async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
+/** Petición a la API de administración con manejo uniforme de errores. */
+export async function pedirAdmin<T>(ruta: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await apiFetch(`${BASE}${ruta}`, {
+    res = await apiFetch(`/admin${ruta}`, {
       ...init,
       headers: init?.body ? { "Content-Type": "application/json" } : undefined,
     });
   } catch {
     throw new ErrorApi(0, "Sin conexión", "No se pudo contactar al servidor. ¿Está encendido el backend?");
   }
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204 || res.status === 202) {
+    const texto = await res.text().catch(() => "");
+    return (texto ? JSON.parse(texto) : undefined) as T;
+  }
   const cuerpo = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401) throw new ErrorApi(401, "Sesión expirada", "Vuelve a iniciar sesión.");
@@ -42,19 +45,56 @@ async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
   return cuerpo as T;
 }
 
-const json = (metodo: string, cuerpo: unknown): RequestInit => ({ method: metodo, body: JSON.stringify(cuerpo) });
+const pedir = <T>(ruta: string, init?: RequestInit) => pedirAdmin<T>(`/mensajeria${ruta}`, init);
+export const json = (metodo: string, cuerpo: unknown): RequestInit => ({ method: metodo, body: JSON.stringify(cuerpo) });
+const enc = encodeURIComponent;
 
 // ── Tipos (espejo de los DTOs del backend) ─────────────────────────────────
-export type Destino = {
+export type ConsumoCola = {
+  cola: string;
+  procesados: number;
+  reintentos: number;
+  enviadosDlq: number;
+  ultimaLatenciaMs: number;
+  latenciaPromedioMs: number;
+  ultimoProcesadoEn: string | null;
+};
+
+export type Cola = {
   nombre: string;
-  claveCatalogo: string | null;
+  url: string;
   descripcion: string | null;
-  particiones: number;
-  retencionHoras: number | null;
-  limpieza: string | null;
-  mensajes: number;
+  esDlq: boolean;
+  protegida: boolean;
+  visibles: number;
+  enVuelo: number;
+  retrasados: number;
+  visibilityTimeout: number;
+  retencionHoras: number;
+  esperaRecepcion: number;
+  dlq: string | null;
+  maxRecepciones: number | null;
+  consumo: ConsumoCola | null;
+};
+
+export type MensajeDlq = {
+  id: string;
+  cuerpo: string;
+  error: string;
+  colaOrigen: string | null;
+  tipoFalla: string;
+  recepciones: number;
+  enviadoEn: string | null;
+};
+
+export type StreamKinesis = {
+  nombre: string;
+  estado: string;
+  modo: string;
+  shardsAbiertos: number;
+  retencionHoras: number;
   protegido: boolean;
-  reglas: string[];
+  arn: string;
 };
 
 export type Regla = {
@@ -65,7 +105,7 @@ export type Regla = {
   restriccionEtiqueta: string | null;
   descuentoMinimo: number | null;
   tienda: string | null;
-  topicDestino: string;
+  canalDestino: string;
   activa: boolean;
   prioridad: number;
   actualizadaEn: string | null;
@@ -73,37 +113,11 @@ export type Regla = {
 
 export type SolicitudRegla = Omit<Regla, "id" | "restriccionEtiqueta" | "actualizadaEn">;
 
-export type Grupo = {
-  ruta: string;
-  grupo: string;
-  descripcion: string | null;
-  topic: string;
-  estado: string;
-  miembros: number;
-  lag: number;
-  particiones: { topic: string; particion: number; confirmado: number; fin: number; lag: number }[];
-};
-
-export type Fallido = {
-  id: number;
-  topicOrigen: string | null;
-  particion: number | null;
-  offset: number | null;
-  grupo: string | null;
-  clave: string | null;
-  contenido: string | null;
-  excepcion: string | null;
-  mensajeError: string | null;
-  traza: string | null;
-  estado: "PENDIENTE" | "REPROCESADO" | "DESCARTADO";
-  recibidoEn: string;
-};
-
-export type Evaluacion = { regla: string; topicDestino: string; restriccion: string | null; coincide: boolean; motivo: string };
-export type ResultadoPrueba = { eventoId: string; topicOrigen: string; evaluaciones: Evaluacion[]; destinosEsperados: string[] };
+export type Evaluacion = { regla: string; canalDestino: string; restriccion: string | null; coincide: boolean; motivo: string };
+export type ResultadoPrueba = { eventoId: string; colaOrigen: string; evaluaciones: Evaluacion[]; canalesEsperados: string[] };
 export type Llegada = {
   regla: string;
-  topicDestino: string | null;
+  canal: string | null;
   recibida: boolean;
   consumidor: string;
   destinatarios: number | null;
@@ -111,22 +125,39 @@ export type Llegada = {
 };
 
 export type Catalogo = {
-  destinos: Record<string, { topic?: string; prefijo?: string; particiones?: number; retencion?: string; limpieza?: string; iniciales?: string[]; descripcion?: string }>;
-  rutas: Record<string, { origen: string; grupo: string; concurrencia?: number; descripcion?: string }>;
-  reintentos: { intentos: number; backoffInicial: string; multiplicador: number };
-  prefijosPermitidos: string[];
+  colas: Record<string, { nombre: string; dlq: string; descripcion: string }>;
+  maxRecepciones: number;
+  consumidoresActivos: boolean;
+  consumo: Record<string, ConsumoCola>;
 };
+
+/** Canales de notificación sugeridos (uno por restricción). */
+export const CANALES = ["notificaciones.sin-gluten", "notificaciones.sin-lactosa", "notificaciones.aplv", "notificaciones.vegano"];
 
 // ── Operaciones ────────────────────────────────────────────────────────────
 export const admin = {
   catalogo: () => pedir<Catalogo>("/catalogo"),
 
-  destinos: () => pedir<Destino[]>("/destinos"),
-  crearDestino: (d: { nombre: string; particiones: number; retencionHoras?: number; limpieza: string }) =>
-    pedir<Destino>("/destinos", json("POST", d)),
-  modificarDestino: (nombre: string, c: { retencionHoras?: number; particiones?: number }) =>
-    pedir<Destino>(`/destinos/${encodeURIComponent(nombre)}`, json("PATCH", c)),
-  eliminarDestino: (nombre: string) => pedir<void>(`/destinos/${encodeURIComponent(nombre)}`, { method: "DELETE" }),
+  colas: () => pedir<Cola[]>("/colas"),
+  crearCola: (c: { nombre: string; visibilityTimeout?: number; retencionHoras?: number; conDlq: boolean; maxRecepciones?: number }) =>
+    pedir<Cola>("/colas", json("POST", c)),
+  modificarCola: (nombre: string, c: { visibilityTimeout?: number; retencionHoras?: number; maxRecepciones?: number }) =>
+    pedir<Cola>(`/colas/${enc(nombre)}`, json("PATCH", c)),
+  eliminarCola: (nombre: string) => pedir<void>(`/colas/${enc(nombre)}`, { method: "DELETE" }),
+  purgarCola: (nombre: string) => pedir<void>(`/colas/${enc(nombre)}/purgar`, { method: "POST" }),
+  enviarMensaje: (nombre: string, cuerpo: string) =>
+    pedir<{ messageId: string }>(`/colas/${enc(nombre)}/mensajes`, json("POST", { cuerpo })),
+
+  mensajesDlq: (dlq: string) => pedir<MensajeDlq[]>(`/colas/${enc(dlq)}/mensajes?max=20`),
+  reprocesar: (dlq: string, id: string) => pedir<void>(`/colas/${enc(dlq)}/mensajes/${enc(id)}/reprocesar`, { method: "POST" }),
+  descartar: (dlq: string, id: string) => pedir<void>(`/colas/${enc(dlq)}/mensajes/${enc(id)}`, { method: "DELETE" }),
+  redrive: (dlq: string) => pedir<{ tarea: string }>(`/colas/${enc(dlq)}/redrive`, { method: "POST" }),
+
+  streams: () => pedir<StreamKinesis[]>("/streams"),
+  crearStream: (s: { nombre: string; shards: number }) => pedir<StreamKinesis>("/streams", json("POST", s)),
+  modificarStream: (nombre: string, c: { shards?: number; retencionHoras?: number }) =>
+    pedir<StreamKinesis>(`/streams/${enc(nombre)}`, json("PATCH", c)),
+  eliminarStream: (nombre: string) => pedir<void>(`/streams/${enc(nombre)}`, { method: "DELETE" }),
 
   reglas: () => pedir<Regla[]>("/reglas"),
   crearRegla: (r: SolicitudRegla) => pedir<Regla>("/reglas", json("POST", r)),
@@ -134,17 +165,8 @@ export const admin = {
   activarRegla: (id: number, activa: boolean) => pedir<Regla>(`/reglas/${id}/estado`, json("PATCH", { activa })),
   eliminarRegla: (id: number) => pedir<void>(`/reglas/${id}`, { method: "DELETE" }),
 
-  grupos: () => pedir<Grupo[]>("/grupos"),
-
-  fallidos: (estado?: string) =>
-    pedir<{ contenido: Fallido[]; totalElementos: number; pendientes: number }>(
-      `/fallidos${estado ? `?estado=${estado}` : ""}`
-    ),
-  reprocesar: (id: number) => pedir<Fallido>(`/fallidos/${id}/reprocesar`, { method: "POST" }),
-  descartar: (id: number) => pedir<Fallido>(`/fallidos/${id}`, { method: "DELETE" }),
-
   enviarPrueba: (p: { producto: string; tienda: string; restricciones: string[]; bajaPorcentaje: number }) =>
     pedir<ResultadoPrueba>("/pruebas", json("POST", p)),
   seguirPrueba: (eventoId: string, reglas: string[]) =>
-    pedir<Llegada[]>(`/pruebas/${encodeURIComponent(eventoId)}?${reglas.map((r) => `reglas=${encodeURIComponent(r)}`).join("&")}`),
+    pedir<Llegada[]>(`/pruebas/${enc(eventoId)}?${reglas.map((r) => `reglas=${enc(r)}`).join("&")}`),
 };

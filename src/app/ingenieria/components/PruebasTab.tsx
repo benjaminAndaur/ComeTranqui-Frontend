@@ -16,9 +16,9 @@ export default function PruebasTab() {
   const [error, setError] = useState<ErrorApi | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  // Sigue el mensaje hasta que el consumidor de notificaciones lo recibe en cada destino (máx. ~20 s)
+  // Sigue el mensaje hasta que el enrutador lo procesa en cada canal (máx. ~20 s)
   useEffect(() => {
-    if (!resultado || resultado.destinosEsperados.length === 0) return;
+    if (!resultado || resultado.canalesEsperados.length === 0) return;
     const reglas = resultado.evaluaciones.filter((e) => e.coincide).map((e) => e.regla);
     let intentos = 0;
     const t = setInterval(() => {
@@ -52,7 +52,7 @@ export default function PruebasTab() {
     <div className="flex flex-col gap-6">
       <Tarjeta
         titulo="Enviar mensaje de prueba"
-        descripcion="Publica una alerta de baja de precio real en ofertas.alertas. Recorre el mismo camino que una alerta del scraper: el enrutador aplica las reglas y la reenvía a los destinos que correspondan."
+        descripcion="Publica una alerta de baja de precio real en la cola SQS ct-alertas. Recorre el mismo camino que una alerta del scraper: el enrutador la consume, aplica las reglas y notifica a los usuarios de cada canal."
       >
         <form onSubmit={enviar} className="grid md:grid-cols-4 gap-3" noValidate>
           <div className="md:col-span-2">
@@ -96,7 +96,7 @@ export default function PruebasTab() {
       </Tarjeta>
 
       {resultado && (
-        <Tarjeta titulo="Recorrido del mensaje" descripcion={`Evento ${resultado.eventoId} publicado en ${resultado.topicOrigen}.`}>
+        <Tarjeta titulo="Recorrido del mensaje" descripcion={`Evento ${resultado.eventoId} publicado en ${resultado.colaOrigen}.`}>
           <ol className="flex flex-col gap-2">
             {resultado.evaluaciones.map((e) => {
               const llegada = llegadas.find((l) => l.regla === e.regla);
@@ -107,7 +107,7 @@ export default function PruebasTab() {
                   <span className="text-[#563B2D]/60">— {e.motivo}</span>
                   {e.coincide && (
                     <span className="ml-auto text-xs">
-                      → <code className="text-[#A46C54]">{e.topicDestino}</code>{" "}
+                      → <code className="text-[#A46C54]">{e.canalDestino}</code>{" "}
                       {llegada?.recibida ? (
                         <Insignia color="verde">
                           recibido por {llegada.consumidor} · {llegada.destinatarios} suscrito(s) · {fecha(llegada.recibidaEn)}
@@ -121,7 +121,7 @@ export default function PruebasTab() {
               );
             })}
           </ol>
-          {resultado.destinosEsperados.length === 0 && (
+          {resultado.canalesEsperados.length === 0 && (
             <p className="text-sm text-[#8B6914] mt-3">Ninguna regla coincide: la alerta queda «sin ruta» y no se notifica a nadie.</p>
           )}
         </Tarjeta>

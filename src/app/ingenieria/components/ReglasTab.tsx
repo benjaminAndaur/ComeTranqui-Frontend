@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { admin, ErrorApi, type Regla, type SolicitudRegla } from "@/lib/ingenieria";
+import { admin, CANALES, ErrorApi, type Regla, type SolicitudRegla } from "@/lib/ingenieria";
 import { Aviso, AvisoError, Boton, Campo, Insignia, Tarjeta, aError, claseInput, useRecurso } from "./ui";
 
 const RESTRICCIONES = [
@@ -18,7 +18,7 @@ const vacia: SolicitudRegla = {
   restriccion: null,
   descuentoMinimo: 20,
   tienda: null,
-  topicDestino: "",
+  canalDestino: CANALES[0],
   activa: true,
   prioridad: 100,
 };
@@ -83,8 +83,8 @@ function FormularioRegla({
           ))}
         </select>
       </Campo>
-      <Campo etiqueta="Destino" error={error?.campo("topicDestino")} ayuda="Crea destinos nuevos en «Destinos»">
-        <select id="regla-destino" className={claseInput} value={r.topicDestino} onChange={(e) => cambiar("topicDestino", e.target.value)}>
+      <Campo etiqueta="Canal" error={error?.campo("canalDestino")} ayuda="Canal de notificaciones al que llega la alerta">
+        <select id="regla-destino" className={claseInput} value={r.canalDestino} onChange={(e) => cambiar("canalDestino", e.target.value)}>
           <option value="">Selecciona…</option>
           {destinos.map((d) => (
             <option key={d} value={d}>
@@ -133,40 +133,36 @@ const condiciones = (r: Regla) =>
 
 export default function ReglasTab() {
   const reglas = useRecurso(admin.reglas);
-  const destinos = useRecurso(admin.destinos);
   const [editando, setEditando] = useState<Regla | null>(null);
   const [aviso, setAviso] = useState<{ mensaje: string; error?: ErrorApi } | null>(null);
-  const familias = (destinos.datos ?? []).filter((d) => !d.protegido).map((d) => d.nombre);
 
   const accion = (p: Promise<unknown>, mensaje: string) =>
     p.then(() => {
       setAviso({ mensaje });
       reglas.recargar();
-      destinos.recargar();
     }).catch((e) => setAviso({ mensaje: "", error: aError(e) }));
 
   return (
     <div className="flex flex-col gap-6">
       <Tarjeta
         titulo={editando ? `Editar regla ${editando.nombre}` : "Nueva regla de distribución"}
-        descripcion="Si una alerta de precio cumple TODAS las condiciones indicadas, se reenvía al destino. Las condiciones vacías no filtran; debe haber al menos una."
+        descripcion="Si una alerta de precio cumple TODAS las condiciones indicadas, se notifica a los usuarios suscritos a través del canal. Las condiciones vacías no filtran; debe haber al menos una."
       >
         <FormularioRegla
           key={editando?.id ?? "nueva"}
           inicial={editando ? { ...editando } : vacia}
           idEdicion={editando?.id ?? null}
-          destinos={familias}
+          destinos={CANALES}
           alGuardar={(g) => {
             setAviso({ mensaje: `Regla ${g.nombre} guardada` });
             setEditando(null);
             reglas.recargar();
-            destinos.recargar();
-          }}
+                }}
           alCancelar={editando ? () => setEditando(null) : undefined}
         />
       </Tarjeta>
 
-      <Tarjeta titulo="Reglas" descripcion="Se evalúan por prioridad. Una alerta puede cumplir varias y llegar a varios destinos." acciones={<Boton tipo="secundario" onClick={reglas.recargar}>Actualizar</Boton>}>
+      <Tarjeta titulo="Reglas" descripcion="Se evalúan por prioridad. Una alerta puede cumplir varias y llegar a varios canales." acciones={<Boton tipo="secundario" onClick={reglas.recargar}>Actualizar</Boton>}>
         {aviso && <div className="mb-4">{aviso.error ? <AvisoError error={aviso.error} /> : <Aviso tipo="exito">{aviso.mensaje}</Aviso>}</div>}
         <AvisoError error={reglas.error} />
         {reglas.cargando && !reglas.datos && <p className="text-sm text-[#563B2D]/50">Cargando reglas…</p>}
@@ -179,7 +175,7 @@ export default function ReglasTab() {
                   <span className="text-xs text-[#563B2D]/50">prioridad {r.prioridad}</span>
                 </p>
                 <p className="text-sm text-[#563B2D]/70">
-                  Si la alerta {condiciones(r)} → <code className="text-[#A46C54]">{r.topicDestino}</code>
+                  Si la alerta {condiciones(r)} → <code className="text-[#A46C54]">{r.canalDestino}</code>
                 </p>
               </div>
               <div className="flex gap-2">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AvisoRespaldo from "./AvisoRespaldo";
+import { registrar } from "@/lib/actividad";
 import {
   buscarOfertas,
   clp,
@@ -17,6 +18,12 @@ function TarjetaOferta({ o }: { o: Oferta }) {
   return (
     <a
       href={o.urlProducto}
+      onClick={() =>
+        registrar("CLICK_OFERTA", {
+          restriccion: o.restricciones[0],
+          datos: { producto: o.nombre.slice(0, 190), supermercado: o.supermercado, descuento: String(o.porcentajeDescuento) },
+        })
+      }
       target="_blank"
       rel="noopener noreferrer"
       className="group flex flex-col bg-white/80 rounded-2xl border border-[#D1C9C5]/60 overflow-hidden hover:shadow-xl hover:border-[#C3A69A] transition-all duration-300"
@@ -147,7 +154,10 @@ export default function OfertasSection({ restriccionInicial }: { restriccionInic
               <button
                 key={r || "todas"}
                 id={`filtro-oferta-${(r || "todas").replace(" ", "-").toLowerCase()}`}
-                onClick={() => setRestriccion(r)}
+                onClick={() => {
+                  setRestriccion(r);
+                  registrar("FILTRO", { restriccion: r, datos: { seccion: "ofertas" } });
+                }}
                 className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
                   restriccion === r
                     ? "bg-[#A46C54] text-white shadow"
@@ -161,7 +171,10 @@ export default function OfertasSection({ restriccionInicial }: { restriccionInic
           <select
             id="filtro-tienda"
             value={tienda}
-            onChange={(e) => setTienda(e.target.value)}
+            onChange={(e) => {
+              setTienda(e.target.value);
+              registrar("FILTRO", { restriccion, datos: { seccion: "ofertas", tienda: e.target.value } });
+            }}
             className="px-4 py-2.5 rounded-xl bg-white border border-[#D1C9C5] text-[#563B2D] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#A46C54]/30"
           >
             <option value="">Todas las tiendas</option>

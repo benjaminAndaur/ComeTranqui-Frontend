@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { registrar } from "@/lib/actividad";
 import { exchangeCodeForTokens, saveAccessToken, saveIdToken } from "@/lib/auth";
 import { notificarCambioSesion } from "@/lib/sesion";
 
@@ -18,6 +19,7 @@ function CallbackInner() {
       .then(({ access_token, id_token }) => {
         saveAccessToken(access_token);
         saveIdToken(id_token);
+        registrar("LOGIN");
         notificarCambioSesion();
         router.replace("/");
       })

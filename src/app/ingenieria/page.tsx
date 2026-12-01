@@ -6,18 +6,18 @@ import { admin } from "@/lib/ingenieria";
 import { esAdmin, loginUrl } from "@/lib/auth";
 import { useSesion } from "@/lib/sesion";
 import CatalogoTab from "./components/CatalogoTab";
-import DestinosTab from "./components/DestinosTab";
-import FallidosTab from "./components/FallidosTab";
-import GruposTab from "./components/GruposTab";
+import ColasTab from "./components/ColasTab";
+import DlqTab from "./components/DlqTab";
+import StreamsTab from "./components/StreamsTab";
 import PruebasTab from "./components/PruebasTab";
 import ReglasTab from "./components/ReglasTab";
 import { AvisoError, Boton, useRecurso } from "./components/ui";
 
 const PESTANAS = [
-  { id: "destinos", titulo: "Destinos", ayuda: "Topics: crear, modificar y eliminar" },
-  { id: "reglas", titulo: "Reglas", ayuda: "Qué alertas van a qué destino" },
-  { id: "grupos", titulo: "Consumidores", ayuda: "Consumer groups y lag" },
-  { id: "fallidos", titulo: "Fallidos", ayuda: "DLT: revisar y reprocesar" },
+  { id: "colas", titulo: "Colas SQS", ayuda: "Crear, modificar, purgar y eliminar colas" },
+  { id: "dlq", titulo: "DLQ", ayuda: "Mensajes muertos: revisar, reprocesar, redrive" },
+  { id: "streams", titulo: "Streams Kinesis", ayuda: "Shards y retención" },
+  { id: "reglas", titulo: "Reglas", ayuda: "Qué alertas van a qué canal" },
   { id: "pruebas", titulo: "Probar", ayuda: "Mensaje de prueba y su recorrido" },
   { id: "catalogo", titulo: "Catálogo", ayuda: "Configuración vigente" },
 ] as const;
@@ -25,7 +25,7 @@ const PESTANAS = [
 type Pestana = (typeof PESTANAS)[number]["id"];
 
 function Panel() {
-  const [pestana, setPestana] = useState<Pestana>("destinos");
+  const [pestana, setPestana] = useState<Pestana>("colas");
   const catalogo = useRecurso(admin.catalogo);
 
   return (
@@ -47,10 +47,10 @@ function Panel() {
         ))}
       </nav>
       <AvisoError error={catalogo.error} />
-      {pestana === "destinos" && <DestinosTab prefijos={catalogo.datos?.prefijosPermitidos ?? []} />}
+      {pestana === "colas" && <ColasTab />}
+      {pestana === "dlq" && catalogo.datos && <DlqTab dlqs={Object.values(catalogo.datos.colas).map((c) => c.dlq)} />}
+      {pestana === "streams" && <StreamsTab />}
       {pestana === "reglas" && <ReglasTab />}
-      {pestana === "grupos" && <GruposTab />}
-      {pestana === "fallidos" && <FallidosTab />}
       {pestana === "pruebas" && <PruebasTab />}
       {pestana === "catalogo" && catalogo.datos && <CatalogoTab catalogo={catalogo.datos} />}
     </>
@@ -73,8 +73,9 @@ export default function IngenieriaPage() {
       <main className="max-w-6xl mx-auto px-6 py-10">
         <h1 className="text-3xl md:text-4xl font-extrabold text-[#563B2D]">Panel de ingeniería</h1>
         <p className="text-[#563B2D]/60 mt-2 mb-8 max-w-3xl">
-          Destinos (topics de Kafka), reglas de distribución, consumidores y mensajes fallidos. Cada acción se valida en
-          el servidor y responde con el motivo si no se puede aplicar.
+          Colas SQS con sus DLQ, streams de Kinesis, reglas de distribución y pruebas de recorrido. Cada acción se valida
+          en el servidor y responde con el motivo si no se puede aplicar.{" "}
+          <Link href="/admin" className="text-[#A46C54] font-semibold">Ver el dashboard en tiempo real →</Link>
         </p>
         {!loggedIn ? (
           <div className="flex flex-col items-start gap-3">

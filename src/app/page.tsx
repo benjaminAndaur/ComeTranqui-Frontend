@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { loginUrl, clearAccessToken, esAdmin, type UserProfile } from "@/lib/auth";
 import { versionDe, NOMBRE_VERSION, type Version } from "@/lib/versiones";
+import { enviar as enviarActividad, registrar } from "@/lib/actividad";
 import { apiFetch } from "@/lib/api";
 import { notificarCambioSesion, useSesion } from "@/lib/sesion";
 import { buscarLocales, buscarOfertas, localesDeRespaldo } from "@/lib/publico";
@@ -108,6 +109,8 @@ function Header() {
   };
 
   const handleLogout = () => {
+    registrar("LOGOUT");
+    enviarActividad();
     clearAccessToken();
     notificarCambioSesion();
     router.replace("/");
@@ -341,6 +344,7 @@ function HeroSection({
   }, [version]);
 
   const buscar = () => {
+    registrar("BUSQUEDA", { restriccion, comuna: comuna.trim() });
     onBuscar(restriccion, comuna.trim());
     document.getElementById("ofertas")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -1054,6 +1058,10 @@ export default function HomePage() {
   const [filtro, setFiltro] = useState<{ restriccion?: string; comuna?: string }>({});
   const { profile } = useSesion();
   const version = versionDe(profile);
+
+  useEffect(() => {
+    registrar("PAGE_VIEW", { datos: { pagina: "/" } });
+  }, []);
 
   return (
     <div className="flex flex-col min-h-screen">

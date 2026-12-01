@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import { buscarLocales, RESTRICCIONES_CON_DATOS, type Local } from "@/lib/publico";
 import AvisoRespaldo from "./AvisoRespaldo";
+import { registrar } from "@/lib/actividad";
 
 /** Colores de la sección "Niveles de seguridad". */
 const COLOR_NIVEL: Record<number, string> = { 1: "#2D7A4A", 2: "#A46C54", 3: "#8B6914" };
@@ -57,6 +58,11 @@ export default function MapaSection({
     setInicialPrevia(restriccionInicial);
     if (restriccionInicial !== undefined) setRestriccion(restriccionInicial);
   }
+
+  // Cada vista del mapa con un filtro distinto alimenta el dashboard (VER_MAPA)
+  useEffect(() => {
+    registrar("VER_MAPA", { restriccion, comuna: comunaInicial });
+  }, [restriccion, comunaInicial]);
 
   // Leaflet usa window: se carga solo en el navegador
   useEffect(() => {

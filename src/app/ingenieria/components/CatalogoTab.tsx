@@ -3,65 +3,45 @@
 import { type Catalogo } from "@/lib/ingenieria";
 import { Insignia, Tarjeta } from "./ui";
 
-/** "PT168H" -> "7 días", "PT1S" -> "1 s" (duraciones ISO-8601 del catálogo). */
-export function duracion(iso?: string) {
-  if (!iso) return "por defecto";
-  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?$/);
-  if (!m) return iso;
-  const [h, min, s] = [Number(m[1] ?? 0), Number(m[2] ?? 0), Number(m[3] ?? 0)];
-  if (h && h % 24 === 0) return `${h / 24} día${h / 24 === 1 ? "" : "s"}`;
-  if (h) return `${h} h`;
-  if (min) return `${min} min`;
-  return s < 1 ? `${s * 1000} ms` : `${s} s`;
-}
-
-/** Configuración vigente de canales y rutas (solo lectura): lo que declara app.mensajeria en application.yml. */
+/** Configuración vigente de la mensajería (solo lectura): lo que declara app.mensajeria en application.yml. */
 export default function CatalogoTab({ catalogo }: { catalogo: Catalogo }) {
   return (
     <div className="flex flex-col gap-6">
       <Tarjeta
-        titulo="Destinos del catálogo"
-        descripcion="Única fuente de verdad de los canales. Los topics se crean desde aquí al arrancar; cambiar un nombre o una retención se hace solo en application.yml."
+        titulo="Flujos de la aplicación"
+        descripcion="SQS para trabajo que se procesa una vez (con reintentos y DLQ). Kinesis para el flujo masivo de actividad, ordenado por usuario y releíble por varios lectores."
+      >
+        <ol className="text-sm text-[#563B2D] flex flex-col gap-2 list-decimal pl-5">
+          <li>Lambda scraper → <code>SendMessageBatch</code> → <b>ct-ofertas-ingesta</b> / <b>ct-locales-ingesta</b> → backend (UPSERT en RDS).</li>
+          <li>Oferta con baja ≥ umbral → <b>ct-alertas</b> → enrutador (reglas) → notificaciones de usuarios.</li>
+          <li>Navegador y backend → <code>PutRecords</code> → Kinesis <b>ct-actividad</b> → consumidor por shard → dashboard /admin. En paralelo, Firehose → S3 (histórico).</li>
+          <li>Anomalías del stream (pico, DLQ, bajas destacadas) → <b>ct-alertas-admin</b> → feed de alertas del dashboard.</li>
+        </ol>
+      </Tarjeta>
+      <Tarjeta
+        titulo="Colas del catálogo"
+        descripcion={`Cada cola tiene su DLQ. Falla definitiva → DLQ inmediata; transitoria → backoff 2^n s y, tras ${catalogo.maxRecepciones} recepciones, SQS la mueve sola. Consumidores ${catalogo.consumidoresActivos ? "activos" : "desactivados"}.`}
       >
         <div className="grid md:grid-cols-2 gap-3">
-          {Object.entries(catalogo.destinos).map(([clave, d]) => (
-            <div key={clave} className="border border-[#D1C9C5]/60 rounded-xl p-4">
-              <p className="font-semibold text-[#563B2D]">
-                {clave} {d.prefijo ? <Insignia color="verde">familia</Insignia> : <Insignia color="ambar">fijo</Insignia>}
-              </p>
-              <p className="text-sm font-mono text-[#A46C54]">{d.topic ?? `${d.prefijo}*`}</p>
-              <p className="text-xs text-[#563B2D]/60 mt-1">
-                {d.particiones ?? 1} partición(es) · {d.limpieza === "COMPACT" ? "compactado" : `retención ${duracion(d.retencion)}`}
-              </p>
-              {d.iniciales && d.iniciales.length > 0 && <p className="text-xs text-[#563B2D]/60">Iniciales: {d.iniciales.join(", ")}</p>}
-              {d.descripcion && <p className="text-sm text-[#563B2D]/70 mt-1">{d.descripcion}</p>}
-            </div>
-          ))}
+          {Object.entries(catalogo.colas).map(([clave, c]) => {
+            const consumo = catalogo.consumo[c.nombre];
+            return (
+              <div key={clave} className="border border-[#D1C9C5]/60 rounded-xl p-4">
+                <p className="font-semibold text-[#563B2D]">
+                  {clave} <Insignia color="verde">SQS estándar</Insignia>
+                </p>
+                <p className="text-sm font-mono text-[#A46C54]">{c.nombre}</p>
+                <p className="text-xs font-mono text-[#563B2D]/60">DLQ: {c.dlq}</p>
+                <p className="text-sm text-[#563B2D]/70 mt-1">{c.descripcion}</p>
+                {consumo && (
+                  <p className="text-xs text-[#563B2D]/60 mt-1">
+                    {consumo.procesados} procesados · {consumo.reintentos} reintentos · {consumo.enviadosDlq} a DLQ
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
-      </Tarjeta>
-      <Tarjeta titulo="Rutas (quién consume qué)" descripcion={`Reintentos: ${catalogo.reintentos.intentos}, backoff inicial ${duracion(catalogo.reintentos.backoffInicial)} ×${catalogo.reintentos.multiplicador}. Luego, a la DLT.`}>
-        <table className="w-full text-sm text-left">
-          <thead className="text-xs uppercase tracking-wider text-[#563B2D]/50">
-            <tr>
-              <th className="pb-2">Ruta</th>
-              <th className="pb-2">Origen</th>
-              <th className="pb-2">Consumer group</th>
-              <th className="pb-2">Hilos</th>
-              <th className="pb-2">Qué hace</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.entries(catalogo.rutas).map(([clave, r]) => (
-              <tr key={clave} className="border-t border-[#D1C9C5]/50 align-top">
-                <td className="py-2 font-semibold text-[#563B2D]">{clave}</td>
-                <td className="py-2 font-mono text-xs">{r.origen}</td>
-                <td className="py-2 font-mono text-xs">{r.grupo}</td>
-                <td className="py-2">{r.concurrencia ?? 1}</td>
-                <td className="py-2 text-[#563B2D]/70">{r.descripcion}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </Tarjeta>
     </div>
   );
